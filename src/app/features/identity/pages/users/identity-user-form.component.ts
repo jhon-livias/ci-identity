@@ -1,4 +1,5 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { IdentityHttp } from '../../../../core/http/identity-http';
@@ -94,7 +95,7 @@ const emptyDraft = (): Draft => ({
 
 @Component({
   selector: 'app-identity-user-form',
-  imports: [UiButtonComponent],
+  imports: [FormsModule, UiButtonComponent],
   templateUrl: './identity-user-form.component.html',
 })
 export class IdentityUserFormComponent implements OnInit {
@@ -165,7 +166,7 @@ export class IdentityUserFormComponent implements OnInit {
 
   setSystem(key: string, system: string): void {
     const next = system === 'idiomas' || system === 'study-plans' || system === 'tickets' ? system : '';
-    this.assignments.update((rows) => rows.map((row) => row.key === key ? { ...row, system: next, role: '', careers: '' } : row));
+    this.assignments.update((rows) => rows.map((row) => row.key === key && row.system !== next ? { ...row, system: next, role: '', careers: '' } : row));
   }
 
   setRole(key: string, role: string): void {

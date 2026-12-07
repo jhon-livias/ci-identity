@@ -6,10 +6,10 @@
   @if (notice()) { <p class="mt-4 text-sm font-semibold text-[#a9002d]" role="alert">{{ notice() }}</p> }
 
   @if (ready()) {
-    <form class="mt-6 grid gap-4 sm:grid-cols-2" (submit)="$event.preventDefault(); save()">
+    <form class="mt-6 grid gap-4 sm:grid-cols-2" ngNoForm (submit)="$event.preventDefault(); save()">
       <label class="text-sm font-semibold">Tipo de documento
-        <select class="mt-1 h-11 w-full rounded-xl border border-[#eed6db] px-3 font-normal" [value]="draft().documentType" (change)="setField('documentType', $any($event.target).value)">
-          @for (option of documentTypes; track option.value) { <option [value]="option.value">{{ option.label }}</option> }
+        <select class="mt-1 h-11 w-full rounded-xl border border-[#eed6db] px-3 font-normal" [ngModel]="draft().documentType" (ngModelChange)="setField('documentType', $event)">
+          @for (option of documentTypes; track option.value) { <option [ngValue]="option.value">{{ option.label }}</option> }
         </select>
       </label>
       <label class="text-sm font-semibold">Número de documento
@@ -25,9 +25,9 @@
         <input class="mt-1 h-11 w-full rounded-xl border border-[#eed6db] px-3 font-normal" [value]="draft().maternalLastName" (input)="setField('maternalLastName', $any($event.target).value)" />
       </label>
       <label class="text-sm font-semibold">Sede
-        <select class="mt-1 h-11 w-full rounded-xl border border-[#eed6db] px-3 font-normal" [value]="draft().siteId" (change)="setField('siteId', $any($event.target).value)">
-          <option value="">Selecciona una sede</option>
-          @for (site of sites(); track site.id) { <option [value]="site.id">{{ site.name }}</option> }
+        <select class="mt-1 h-11 w-full rounded-xl border border-[#eed6db] px-3 font-normal" [ngModel]="draft().siteId" (ngModelChange)="setField('siteId', $event)">
+          <option [ngValue]="''">Selecciona una sede</option>
+          @for (site of sites(); track site.id) { <option [ngValue]="site.id">{{ site.name }}</option> }
         </select>
       </label>
       <label class="text-sm font-semibold">Correo institucional
@@ -35,8 +35,8 @@
       </label>
       <label class="text-sm font-semibold">Celular
         <span class="mt-1 flex gap-2">
-          <select class="h-11 rounded-xl border border-[#eed6db] px-2 font-normal" [value]="draft().mobileCountry" (change)="setField('mobileCountry', $any($event.target).value)">
-            @for (country of countries; track country) { <option [value]="country">{{ country }}</option> }
+          <select class="h-11 rounded-xl border border-[#eed6db] px-2 font-normal" [ngModel]="draft().mobileCountry" (ngModelChange)="setField('mobileCountry', $event)">
+            @for (country of countries; track country) { <option [ngValue]="country">{{ country }}</option> }
           </select>
           <input class="h-11 min-w-0 flex-1 rounded-xl border border-[#eed6db] px-3 font-normal" [value]="draft().mobile" (input)="setField('mobile', $any($event.target).value)" />
         </span>
@@ -57,15 +57,15 @@
         @for (row of assignments(); track row.key) {
           <div class="mt-4 grid gap-3 sm:grid-cols-2">
             <label class="text-sm font-semibold">Sistema
-              <select class="mt-1 h-11 w-full rounded-xl border border-[#eed6db] px-3 font-normal" [value]="row.system" (change)="setSystem(row.key, text($event))">
-                <option value="">Selecciona un sistema</option>
-                @for (system of systems; track system.id) { <option [value]="system.id">{{ system.name }}</option> }
+              <select class="mt-1 h-11 w-full rounded-xl border border-[#eed6db] px-3 font-normal" [ngModel]="row.system" (ngModelChange)="setSystem(row.key, $event)">
+                <option [ngValue]="''">Selecciona un sistema</option>
+                @for (system of systems; track system.id) { <option [ngValue]="system.id">{{ system.name }}</option> }
               </select>
             </label>
             <label class="text-sm font-semibold">Rol
-              <select class="mt-1 h-11 w-full rounded-xl border border-[#eed6db] px-3 font-normal" [disabled]="!row.system" [value]="row.role" (change)="setRole(row.key, text($event))">
-                <option value="">Selecciona un rol</option>
-                @for (role of rolesOf(row.system); track role.code) { <option [value]="role.code">{{ role.name }}</option> }
+              <select class="mt-1 h-11 w-full rounded-xl border border-[#eed6db] px-3 font-normal" [disabled]="!row.system" [ngModel]="row.role" (ngModelChange)="setRole(row.key, $event)">
+                <option [ngValue]="''">Selecciona un rol</option>
+                @for (role of rolesOf(row.system); track role.code) { <option [ngValue]="role.code">{{ role.name }}</option> }
               </select>
             </label>
             @if (row.system === 'study-plans' && row.role) {
