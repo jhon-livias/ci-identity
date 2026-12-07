@@ -30,7 +30,7 @@ export class IdentityUsersComponent implements OnInit {
     { key: 'document', label: 'Documento', width: '8rem', whitespace: 'nowrap' as const },
     { key: 'name', label: 'Nombre' },
     { key: 'system', label: 'Sistema', width: '14rem', whitespace: 'pre-line' as const },
-    { key: 'type', label: 'Acceso', width: '8.5rem', whitespace: 'nowrap' as const },
+    { key: 'type', label: 'Acceso', width: '14rem' },
     { key: 'mfa', label: 'MFA', width: '6.5rem', whitespace: 'nowrap' as const },
   ];
   readonly systemOptions = [
