@@ -14,12 +14,11 @@ interface LoginResponse {
 // La consola de identidad usa el Gateway bajo su mismo origen, sin exponer
 // cookies de sesión ni requerir peticiones CORS entre aplicaciones.
 const authBaseUrl = '/api/v1/auth';
-
-@Injectable({ providedIn: 'root' })
 const accessWindowMs = 15 * 60 * 1000;
 const warnBeforeMs = 60 * 1000;
 const issuedKey = 'ci_access_issued_at';
 
+@Injectable({ providedIn: 'root' })
 export class IdentityAuthService {
   readonly user = signal<IdentityUser | null>(null);
   readonly sessionEnding = signal(false);
