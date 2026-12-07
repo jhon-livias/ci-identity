@@ -16,9 +16,23 @@ interface LoginResponse {
 const authBaseUrl = '/api/v1/auth';
 
 @Injectable({ providedIn: 'root' })
+const accessWindowMs = 15 * 60 * 1000;
+const warnBeforeMs = 60 * 1000;
+const issuedKey = 'ci_access_issued_at';
+
 export class IdentityAuthService {
   readonly user = signal<IdentityUser | null>(null);
+  readonly sessionEnding = signal(false);
   private csrfToken: string | null = null;
+  private renewal: Promise<boolean> | null = null;
+  private sessionTimer: ReturnType<typeof setTimeout> | null = null;
+
+  constructor() {
+    if (typeof document === 'undefined') return;
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && this.user()) this.scheduleWarning();
+    });
+  }
 
   async login(username: string, password: string, recaptchaToken: string, totpCode?: string): Promise<string | null> {
     const response = await fetch(`${authBaseUrl}/login`, {
@@ -34,6 +48,7 @@ export class IdentityAuthService {
     const session = toSession(payload);
     this.csrfToken = session.csrfToken;
     this.user.set(session.user);
+    this.markIssued();
     return null;
   }
 
@@ -60,6 +75,7 @@ export class IdentityAuthService {
     const session = toSession(await response.json() as unknown);
     this.csrfToken = session.csrfToken;
     this.user.set(session.user);
+    this.markIssued();
   }
 
   async restore(): Promise<boolean> {
@@ -67,15 +83,57 @@ export class IdentityAuthService {
     if (current) {
       this.csrfToken = current.csrfToken;
       this.user.set(current.user);
+      this.scheduleWarning();
       return true;
     }
 
-    const refreshed = await fetch(`${authBaseUrl}/refresh`, { method: 'POST', credentials: 'include' });
-    if (!refreshed.ok || refreshed.status === 204) return false;
-    const session = toSession(await refreshed.json() as unknown);
-    this.csrfToken = session.csrfToken;
-    this.user.set(session.user);
-    return true;
+    return this.renew();
+  }
+
+  renew(): Promise<boolean> {
+    this.renewal ??= this.refreshSession().finally(() => {
+      this.renewal = null;
+    });
+    return this.renewal;
+  }
+
+  private async refreshSession(): Promise<boolean> {
+    try {
+      const refreshed = await fetch(`${authBaseUrl}/refresh`, { method: 'POST', credentials: 'include' });
+      if (!refreshed.ok || refreshed.status === 204) return false;
+      const session = toSession(await refreshed.json() as unknown);
+      this.csrfToken = session.csrfToken;
+      this.user.set(session.user);
+      this.markIssued();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  private markIssued(): void {
+    writeIssued(Date.now());
+    this.sessionEnding.set(false);
+    this.scheduleWarning();
+  }
+
+  private scheduleWarning(): void {
+    if (this.sessionTimer) clearTimeout(this.sessionTimer);
+    if (!this.user()) return;
+    const issued = readIssued();
+    const from = issued > 0 ? issued : Date.now();
+    if (issued <= 0) writeIssued(from);
+    const delay = Math.max(0, from + accessWindowMs - warnBeforeMs - Date.now());
+    this.sessionTimer = setTimeout(() => {
+      if (this.user()) this.sessionEnding.set(true);
+    }, delay);
+  }
+
+  private clearSessionWatch(): void {
+    if (this.sessionTimer) clearTimeout(this.sessionTimer);
+    this.sessionTimer = null;
+    this.sessionEnding.set(false);
+    writeIssued(0);
   }
 
   csrfHeaders(): Readonly<Record<string, string>> {
@@ -85,7 +143,7 @@ export class IdentityAuthService {
   async logout(): Promise<void> {
     try {
       await fetch(`${authBaseUrl}/logout`, { method: 'POST', credentials: 'include', headers: this.csrfToken ? { 'X-CSRF-Token': this.csrfToken } : {} });
-    } finally { this.csrfToken = null; this.user.set(null); }
+    } finally { this.csrfToken = null; this.user.set(null); this.clearSessionWatch(); }
   }
 
   private async session(): Promise<{ readonly csrfToken: string; readonly user: IdentityUser } | null> {
@@ -125,4 +183,20 @@ const toSession = (value: unknown): { readonly csrfToken: string; readonly user:
   const csrfToken = (value as Record<string, unknown>)['csrfToken'];
   if (typeof csrfToken !== 'string') throw new Error('Respuesta de autenticación inválida.');
   return { csrfToken, user: { id: candidate['id'], username: candidate['username'], displayName } };
+};
+
+const readIssued = (): number => {
+  try {
+    const issued = Number(sessionStorage.getItem(issuedKey));
+    return Number.isFinite(issued) && issued > 0 ? issued : 0;
+  } catch {
+    return 0;
+  }
+};
+
+const writeIssued = (value: number): void => {
+  try {
+    if (value > 0) sessionStorage.setItem(issuedKey, String(value));
+    else sessionStorage.removeItem(issuedKey);
+  } catch { /* el navegador no conserva la marca de la sesión */ }
 };

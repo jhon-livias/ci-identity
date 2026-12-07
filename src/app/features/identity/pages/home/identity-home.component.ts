@@ -1,15 +1,18 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { IdentityAuthService } from '../../../../core/auth/identity-auth.service';
+import { UiButtonComponent } from '../../../../shared/ui/button/ui-button.component';
 
 @Component({
   selector: 'app-identity-home',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, UiButtonComponent],
   templateUrl: './identity-home.component.html',
 })
 export class IdentityHomeComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly auth = inject(IdentityAuthService);
+  readonly sessionEnding = this.auth.sessionEnding;
+  readonly renewing = signal(false);
   readonly menuOpen = signal(false);
   readonly profileOpen = signal(false);
   readonly notificationsOpen = signal(false);
@@ -38,6 +41,14 @@ export class IdentityHomeComponent implements OnInit {
   openSecurity(): void {
     this.profileOpen.set(false);
     void this.router.navigateByUrl('/seguridad');
+  }
+
+  async continueSession(): Promise<void> {
+    if (this.renewing()) return;
+    this.renewing.set(true);
+    const ok = await this.auth.renew();
+    this.renewing.set(false);
+    if (!ok) await this.logout();
   }
 
   async logout(): Promise<void> {

@@ -1,3 +1,15 @@
+@if (sessionEnding()) {
+  <div class="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4">
+    <section class="w-full max-w-md rounded-2xl bg-white p-6" role="dialog" aria-modal="true" aria-labelledby="session-title">
+      <h2 id="session-title" class="font-[var(--font-heading)] text-2xl font-semibold text-[#a9002d]">Tu sesión está por terminar</h2>
+      <p class="mt-3 text-sm text-[#5e5254]">El acceso dura 15 minutos. ¿Deseas continuar? No se recarga la página y no se pierde lo que estás escribiendo.</p>
+      <div class="mt-6 flex flex-wrap gap-3">
+        <ui-button variant="secondary" [disabled]="renewing()" (click)="logout()">Cerrar sesión</ui-button>
+        <ui-button [disabled]="renewing()" (click)="continueSession()">{{ renewing() ? 'Renovando…' : 'Continuar' }}</ui-button>
+      </div>
+    </section>
+  </div>
+}
 <main class="min-h-dvh bg-[#fcf9fa]" (click)="closePanels()">
   <section class="relative min-h-dvh overflow-hidden bg-[#fcf9fa]">
     <header class="relative z-30 flex h-18 items-center justify-between px-5 sm:h-20 sm:px-8">

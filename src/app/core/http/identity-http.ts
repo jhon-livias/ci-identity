@@ -7,15 +7,14 @@ export class IdentityHttp {
   private readonly auth = inject(IdentityAuthService);
 
   async get<T>(url: string): Promise<T> {
-    const response = await fetch(url, { credentials: 'include' });
+    const response = await this.fetchWithSession(url, { method: 'GET' });
     if (!response.ok) throw new Error(await errorMessage(response));
     return await response.json() as T;
   }
 
   async send(method: 'POST' | 'PATCH' | 'PUT' | 'DELETE', url: string, body?: unknown): Promise<void> {
-    const response = await fetch(url, {
+    const response = await this.fetchWithSession(url, {
       method,
-      credentials: 'include',
       headers: { ...this.auth.csrfHeaders(), ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
@@ -23,14 +22,21 @@ export class IdentityHttp {
   }
 
   async sendJson<T>(method: 'POST' | 'PATCH', url: string, body?: unknown): Promise<T> {
-    const response = await fetch(url, {
+    const response = await this.fetchWithSession(url, {
       method,
-      credentials: 'include',
       headers: { ...this.auth.csrfHeaders(), 'Content-Type': 'application/json' },
       body: JSON.stringify(body ?? {}),
     });
     if (!response.ok) throw new Error(await errorMessage(response));
     return await response.json() as T;
+  }
+
+  private async fetchWithSession(url: string, init: RequestInit, allowRenew = true): Promise<Response> {
+    const response = await fetch(url, { ...init, credentials: 'include' });
+    if (response.status !== 401 || !allowRenew || !await this.auth.renew()) return response;
+    const headers = new Headers(init.headers);
+    for (const [key, value] of Object.entries(this.auth.csrfHeaders())) headers.set(key, value);
+    return this.fetchWithSession(url, { ...init, headers }, false);
   }
 }
 
