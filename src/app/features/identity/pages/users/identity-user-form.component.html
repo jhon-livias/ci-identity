@@ -50,6 +50,10 @@
       <label class="flex items-center gap-2 self-end text-sm font-semibold">
         <input type="checkbox" [checked]="draft().enabled" (change)="setField('enabled', $any($event.target).checked ? 'true' : 'false')" /> Cuenta habilitada
       </label>
+      <label class="flex items-center gap-2 text-sm font-semibold sm:col-span-2">
+        <input type="checkbox" [checked]="draft().totpRequired" (change)="setField('totpRequired', $any($event.target).checked ? 'true' : 'false')" /> Exigir autenticación de dos pasos
+      </label>
+      <p class="-mt-2 text-sm text-[#7c8691] sm:col-span-2">Viene activada. Si la quitas, la cuenta entra solo con su contraseña.</p>
 
       <div class="sm:col-span-2">
         <h2 class="text-sm font-semibold text-[#a9002d]">Accesos</h2>

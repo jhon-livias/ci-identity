@@ -19,6 +19,7 @@ interface UserDetail {
   readonly mobile: string;
   readonly email: string;
   readonly enabled: boolean;
+  readonly totpRequired?: boolean;
   readonly grants: readonly UserGrant[];
   readonly studyPlans?: { readonly role?: unknown; readonly careerCodes?: unknown };
   readonly tickets?: { readonly role?: unknown };
@@ -58,6 +59,7 @@ interface Draft {
   email: string;
   password: string;
   enabled: boolean;
+  totpRequired: boolean;
 }
 
 const MODULES = [
@@ -90,7 +92,7 @@ const ROLES: Readonly<Record<SystemId, readonly { code: string; name: string }[]
 
 const emptyDraft = (): Draft => ({
   documentType: 'DNI', documentNumber: '', firstName: '', paternalLastName: '', maternalLastName: '',
-  siteId: '', phone: '', mobileCountry: '+51', mobile: '', email: '', password: '', enabled: true,
+  siteId: '', phone: '', mobileCountry: '+51', mobile: '', email: '', password: '', enabled: true, totpRequired: true,
 });
 
 @Component({
@@ -133,7 +135,7 @@ export class IdentityUserFormComponent implements OnInit {
         documentType: detail.documentType, documentNumber: detail.documentNumber, firstName: detail.firstName,
         paternalLastName: detail.paternalLastName, maternalLastName: detail.maternalLastName, siteId: detail.siteId,
         phone: detail.phone, mobileCountry: detail.mobileCountry || '+51', mobile: detail.mobile, email: detail.email,
-        password: '', enabled: detail.enabled,
+        password: '', enabled: detail.enabled, totpRequired: detail.totpRequired !== false,
       });
       const enabled = new Set(detail.grants.filter((grant) => grant.enabled).map((grant) => `${grant.permissionId}:${grant.name.toLocaleLowerCase('es')}`));
       const access = this.access().map((item) => ({ ...item, enabled: enabled.has(item.key) }));
@@ -178,7 +180,7 @@ export class IdentityUserFormComponent implements OnInit {
   }
 
   setField(field: keyof Draft, value: string): void {
-    this.draft.update((current) => ({ ...current, [field]: field === 'enabled' ? value === 'true' : value }));
+    this.draft.update((current) => ({ ...current, [field]: field === 'enabled' || field === 'totpRequired' ? value === 'true' : value }));
   }
 
   cancel(): void { void this.router.navigateByUrl('/usuarios'); }
@@ -201,6 +203,7 @@ export class IdentityUserFormComponent implements OnInit {
       email: draft.email.trim().toLowerCase(),
       password: draft.password || undefined,
       enabled: draft.enabled,
+      totpRequired: draft.totpRequired,
       grants: built?.grants ?? [],
       studyPlans: built?.studyPlans ?? { role: 'none', careerCodes: [] },
       tickets: built?.tickets ?? { role: 'none' },
