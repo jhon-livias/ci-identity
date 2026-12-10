@@ -1,5 +1,7 @@
 import { Routes } from '@angular/router';
 
+import { IdentityChangePasswordComponent } from './features/auth/pages/change-password/change-password.component';
+import { IdentityForgotPasswordComponent } from './features/auth/pages/forgot-password/forgot-password.component';
 import { IdentityLoginComponent } from './features/auth/pages/login/identity-login.component';
 import { IdentityDashboardComponent } from './features/identity/pages/home/identity-dashboard.component';
 import { IdentityHomeComponent } from './features/identity/pages/home/identity-home.component';
@@ -26,5 +28,7 @@ export const routes: Routes = [
     ],
   },
   { path: 'login', title: 'Iniciar sesión', component: IdentityLoginComponent },
+  { path: 'recuperar-contrasena', title: 'Recuperar contraseña', component: IdentityForgotPasswordComponent },
+  { path: 'cambiar-contrasena', title: 'Cambiar contraseña', component: IdentityChangePasswordComponent },
   { path: '**', redirectTo: '' },
 ];

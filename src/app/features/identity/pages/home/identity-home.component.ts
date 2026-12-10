@@ -20,7 +20,11 @@ export class IdentityHomeComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     try {
-      if (!await this.auth.restore()) await this.router.navigateByUrl('/login');
+      if (!await this.auth.restore()) {
+        await this.router.navigateByUrl('/login');
+        return;
+      }
+      if (this.auth.user()?.mustChangePassword) await this.router.navigateByUrl('/cambiar-contrasena');
     } catch {
       await this.router.navigateByUrl('/login');
     }

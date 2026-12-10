@@ -1,7 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
 import { FormField, FormRoot, form, minLength, required } from '@angular/forms/signals';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { IdentityAuthService } from '../../../../core/auth/identity-auth.service';
 import { RecaptchaService } from '../../../../core/security/recaptcha.service';
@@ -13,7 +12,7 @@ import type { LoginCredentials } from '../../models/login-credentials.model';
 
 @Component({
   selector: 'app-identity-login',
-  imports: [FormField, FormRoot, AuthLayoutComponent, UiAlertComponent, UiButtonComponent, UiFieldComponent],
+  imports: [FormField, FormRoot, RouterLink, AuthLayoutComponent, UiAlertComponent, UiButtonComponent, UiFieldComponent],
   templateUrl: './identity-login.component.html',
 })
 export class IdentityLoginComponent {
@@ -33,7 +32,9 @@ export class IdentityLoginComponent {
   });
   readonly submitting = signal(false);
   readonly notice = signal<{ readonly text: string; readonly tone: AlertTone } | null>(
-    this.route.snapshot.queryParamMap.get('google') === 'totp'
+    this.route.snapshot.queryParamMap.get('password') === 'changed'
+      ? { text: 'Contraseña actualizada. Ingresa de nuevo con la nueva contraseña y el código de autenticación.', tone: 'success' }
+      : this.route.snapshot.queryParamMap.get('google') === 'totp'
       ? { text: 'Esta cuenta usa autenticación de dos pasos. Ingresa con tu contraseña y el código de la aplicación.', tone: 'warning' }
       : this.route.snapshot.queryParamMap.get('google') === 'enroll'
         ? { text: 'Debes activar la autenticación de dos pasos. Ingresa con tu usuario y contraseña.', tone: 'warning' }
@@ -56,7 +57,7 @@ export class IdentityLoginComponent {
         this.enrollment.set({ token: enrollmentToken, secret: setup.secret, qr: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(setup.qrSvg)}` });
         return;
       }
-      await this.router.navigateByUrl('/');
+      await this.router.navigateByUrl(this.auth.user()?.mustChangePassword ? '/cambiar-contrasena' : '/');
     } catch (error) {
       const text = error instanceof Error ? error.message : 'No pudimos iniciar sesión.';
       if (text.includes('código')) this.needsCode.set(true);
@@ -77,7 +78,7 @@ export class IdentityLoginComponent {
     this.notice.set(null);
     try {
       await this.auth.finishEnrollment(current.token, this.enrollCode().trim());
-      await this.router.navigateByUrl('/');
+      await this.router.navigateByUrl(this.auth.user()?.mustChangePassword ? '/cambiar-contrasena' : '/');
     } catch (error) {
       this.notice.set({ text: error instanceof Error ? error.message : 'No se pudo activar la autenticación.', tone: 'error' });
     } finally { this.submitting.set(false); }

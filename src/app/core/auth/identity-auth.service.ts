@@ -4,6 +4,7 @@ export interface IdentityUser {
   readonly id: string;
   readonly username: string;
   readonly displayName: string | null;
+  readonly mustChangePassword: boolean;
 }
 
 interface LoginResponse {
@@ -49,6 +50,38 @@ export class IdentityAuthService {
     this.user.set(session.user);
     this.markIssued();
     return null;
+  }
+
+  async changePassword(password: string): Promise<void> {
+    const response = await fetch(`${authBaseUrl}/password`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json', ...this.csrfHeaders() },
+      body: JSON.stringify({ password }),
+    });
+    if (!response.ok) throw new Error(await loginError(response));
+    const current = this.user();
+    if (current) this.user.set({ ...current, mustChangePassword: false });
+  }
+
+  async requestPasswordRecovery(email: string): Promise<void> {
+    const response = await fetch(`${authBaseUrl}/password-recovery`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email }),
+    });
+    if (!response.ok) throw new Error(await loginError(response));
+  }
+
+  async confirmPasswordRecovery(email: string, code: string, password: string): Promise<void> {
+    const response = await fetch(`${authBaseUrl}/password-recovery/confirm`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, code, password }),
+    });
+    if (!response.ok) throw new Error(await loginError(response));
   }
 
   async beginEnrollment(enrollmentToken: string): Promise<{ secret: string; qrSvg: string }> {
@@ -181,7 +214,7 @@ const toSession = (value: unknown): { readonly csrfToken: string; readonly user:
     ? `${(profile as Record<string, string>)['firstName']} ${(profile as Record<string, string>)['paternalLastName']}` : null;
   const csrfToken = (value as Record<string, unknown>)['csrfToken'];
   if (typeof csrfToken !== 'string') throw new Error('Respuesta de autenticación inválida.');
-  return { csrfToken, user: { id: candidate['id'], username: candidate['username'], displayName } };
+  return { csrfToken, user: { id: candidate['id'], username: candidate['username'], displayName, mustChangePassword: candidate['mustChangePassword'] === true } };
 };
 
 const readIssued = (): number => {
